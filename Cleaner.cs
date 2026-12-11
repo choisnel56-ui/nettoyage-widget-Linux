@@ -181,17 +181,30 @@ internal static class Cleaner
         int failed = 0;
         string[] entries;
         try { entries = Directory.GetFileSystemEntries(dir); } catch { return 1; }
-        foreach (var e in entries)
-        {
-            try
-            {
-                var info = new FileInfo(e);
-                if (info.LinkTarget != null || !info.Attributes.HasFlag(FileAttributes.Directory)) File.Delete(e);
-                else Directory.Delete(e, recursive: true);
-            }
-            catch { failed++; }
-        }
+        foreach (var e in entries) failed += DeleteEntry(e);
         return failed;
+    }
+
+    /// <summary>
+    /// Supprime un fichier, un lien ou un dossier complet. Un lien symbolique est supprimé lui-même :
+    /// on ne descend jamais dans ce qu'il désigne (vérifié à chaque niveau).
+    /// </summary>
+    private static int DeleteEntry(string path)
+    {
+        try
+        {
+            var info = new FileInfo(path);
+            if (info.LinkTarget != null || !Directory.Exists(path))
+            {
+                File.Delete(path);
+                return 0;
+            }
+            int failed = 0;
+            foreach (var child in Directory.GetFileSystemEntries(path)) failed += DeleteEntry(child);
+            if (failed == 0) Directory.Delete(path, recursive: false);
+            return failed;
+        }
+        catch { return 1; }
     }
 
     private static bool TryDelete(string path)

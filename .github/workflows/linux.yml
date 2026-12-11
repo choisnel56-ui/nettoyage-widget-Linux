@@ -46,7 +46,7 @@ jobs:
         run: |
           true
           nettoyage-widget --scan
-          dpkg-deb --contents dist/nettoyage-widget_${VERSION}_amd64.deb | grep -q 'opt/nettoyage-widget/nettoyage-admin.sh'
+          dpkg-deb --contents dist/nettoyage-widget_${VERSION}_amd64.deb | grep 'opt/nettoyage-widget/nettoyage-admin.sh'
           test -x /opt/nettoyage-widget/nettoyage-admin.sh
           # Script administrateur, lancé en vrai administrateur sur des fichiers de test
           sudo mkdir -p /var/log/test-widget
@@ -64,6 +64,7 @@ jobs:
           head -c 100000 /dev/urandom > ~/.local/share/Trash/files/gros && echo x > ~/.local/share/Trash/info/gros.trashinfo
           head -c 50000 /dev/urandom > ~/.cache/thumbnails/large/a.png
           nettoyage-widget --nettoyer corbeille,miniatures
+          ls -laR ~/garder ~/.local/share/Trash ~/.cache/thumbnails || true
           test -f ~/garder/important.txt
           test -z "$(ls -A ~/.local/share/Trash/files ~/.local/share/Trash/info)"
           test -z "$(ls -A ~/.cache/thumbnails)"
