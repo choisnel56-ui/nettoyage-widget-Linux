@@ -1,0 +1,126 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="NettoyageWidget.MainWindow"
+        Title="Nettoyage" Width="326" SizeToContent="Height"
+        WindowDecorations="None" CanResize="False" Topmost="True"
+        Background="Transparent" TransparencyLevelHint="Transparent"
+        Icon="/Assets/nettoyage-widget.png">
+
+    <Window.Styles>
+        <StyleInclude Source="/Commun/Styles.axaml"/>
+        <!-- Cases à cocher compactes, cochées en rouge (thème du widget). -->
+        <Style Selector="CheckBox">
+            <Setter Property="MinHeight" Value="0"/>
+            <Setter Property="MinWidth" Value="0"/>
+            <Setter Property="Padding" Value="6,0,0,0"/>
+            <Setter Property="Foreground" Value="#D9CFD0"/>
+            <Setter Property="FontSize" Value="12"/>
+        </Style>
+        <Style Selector="CheckBox:checked /template/ Border#NormalRectangle">
+            <Setter Property="Background" Value="#E3242B"/>
+            <Setter Property="BorderBrush" Value="#E3242B"/>
+        </Style>
+        <Style Selector="CheckBox:checked:pointerover /template/ Border#NormalRectangle">
+            <Setter Property="Background" Value="#F0474D"/>
+            <Setter Property="BorderBrush" Value="#F0474D"/>
+        </Style>
+        <Style Selector="Button.clean">
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="Height" Value="30"/>
+            <Setter Property="CornerRadius" Value="4"/>
+            <Setter Property="Background" Value="#1AE3242B"/>
+            <Setter Property="BorderBrush" Value="#80E3242B"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Foreground" Value="#F5DADB"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+        <Style Selector="Button.clean:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="#33E3242B"/>
+            <Setter Property="BorderBrush" Value="#B3E3242B"/>
+            <Setter Property="Foreground" Value="#FFFFFF"/>
+        </Style>
+        <Style Selector="Button.clean:pressed /template/ ContentPresenter">
+            <Setter Property="Background" Value="#4DE3242B"/>
+        </Style>
+        <Style Selector="Button.clean:disabled /template/ ContentPresenter">
+            <Setter Property="Background" Value="#1AE3242B"/>
+            <Setter Property="BorderBrush" Value="#80E3242B"/>
+            <Setter Property="Foreground" Value="#F5DADB"/>
+            <Setter Property="Opacity" Value="0.45"/>
+        </Style>
+    </Window.Styles>
+
+    <LayoutTransformControl x:Name="Zoom">
+    <Border x:Name="Root" Classes="widget" Padding="14,10,14,12">
+        <Border.ContextMenu>
+            <ContextMenu>
+                <MenuItem Header="Analyser maintenant" Click="OnScan"/>
+                <MenuItem x:Name="MenuTopmost" Header="Toujours au premier plan" ToggleType="CheckBox" Click="OnToggleTopmost"/>
+                <MenuItem Header="Opacité">
+                    <MenuItem Header="100 %" Tag="1.0" Click="OnOpacity"/>
+                    <MenuItem Header="85 %" Tag="0.85" Click="OnOpacity"/>
+                    <MenuItem Header="70 %" Tag="0.7" Click="OnOpacity"/>
+                    <MenuItem Header="55 %" Tag="0.55" Click="OnOpacity"/>
+                </MenuItem>
+                <MenuItem x:Name="MenuStartup" Header="Démarrer à l'ouverture de session" ToggleType="CheckBox" Click="OnToggleStartup"/>
+                <Separator/>
+                <MenuItem Header="Réduire" Click="OnMinimize"/>
+                <MenuItem Header="Quitter" Click="OnQuit"/>
+            </ContextMenu>
+        </Border.ContextMenu>
+
+        <StackPanel>
+            <!-- En-tête -->
+            <Grid ColumnDefinitions="*,Auto">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <!-- Corbeille dessinée -->
+                    <Path Stroke="#E3242B" StrokeThickness="1.4" StrokeLineCap="Round" StrokeJoin="Round" Margin="0,0,8,0"
+                          VerticalAlignment="Center"
+                          Data="M0.5,3 L13.5,3 M5,3 L5,1 L9,1 L9,3 M2,3 L3,14 L11,14 L12,3 M5.5,6 L5.8,11 M8.5,6 L8.2,11"/>
+                    <TextBlock Text="NETTOYAGE" Classes="title" VerticalAlignment="Center"/>
+                </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal">
+                    <Button x:Name="ScanBtn" Classes="icon" ToolTip.Tip="Analyser de nouveau" Click="OnScan">
+                        <Path Data="M10.5,3 A5,5 0 1 0 11,7.5 M10.5,0.5 L10.5,3 L8,3"/>
+                    </Button>
+                    <Button x:Name="PinBtn" Classes="icon" Click="OnToggleTopmost">
+                        <Path Data="M3.5,0.5 L8.5,0.5 M4.5,0.5 L4.5,4.5 L2,7 L10,7 L7.5,4.5 L7.5,0.5 M6,7 L6,11.5"/>
+                    </Button>
+                    <Button Classes="icon" ToolTip.Tip="Réduire" Click="OnMinimize">
+                        <Path Data="M0.5,5.5 L10.5,5.5"/>
+                    </Button>
+                    <Button Classes="icon" ToolTip.Tip="Fermer" Click="OnQuit">
+                        <Path Data="M0.5,0.5 L9.5,9.5 M9.5,0.5 L0.5,9.5"/>
+                    </Button>
+                </StackPanel>
+            </Grid>
+
+            <!-- Disques (remplis par le code) -->
+            <StackPanel x:Name="DisksPanel" Margin="0,8,0,2"/>
+
+            <Border Classes="sep" Margin="0,2,0,6"/>
+
+            <!-- Catégories (remplies par le code) -->
+            <StackPanel x:Name="CatsPanel"/>
+
+            <Border Classes="sep" Margin="0,8,0,6"/>
+
+            <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Text="À LIBÉRER" Classes="section" VerticalAlignment="Center"/>
+                <TextBlock Grid.Column="1" x:Name="Total" Text="—" Foreground="#F3EDED" FontSize="17" FontWeight="SemiBold"
+                           FontFeatures="+tnum"/>
+            </Grid>
+
+            <Button x:Name="CleanBtn" Classes="clean" Margin="0,8,0,0" IsEnabled="False" Click="OnClean">
+                <TextBlock x:Name="CleanText" Text="Nettoyer"/>
+            </Button>
+
+            <TextBlock x:Name="Info" Text="Analyse en cours…" Foreground="#7A6E70" FontSize="11" Margin="0,6,0,0"
+                       TextWrapping="Wrap"/>
+        </StackPanel>
+    </Border>
+    </LayoutTransformControl>
+</Window>

@@ -1,0 +1,103 @@
+name: Paquets Linux
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Numéro de version
+        run: |
+          V=$(grep -oP '(?<=<Version>)[^<]+' NettoyageWidget.csproj)
+          if [[ "$GITHUB_REF" == refs/tags/v* && "${GITHUB_REF#refs/tags/v}" != "$V" ]]; then
+            echo "L'étiquette ${GITHUB_REF#refs/tags/} ne correspond pas à la version $V du projet"; exit 1
+          fi
+          echo "VERSION=$V" >> "$GITHUB_ENV"
+
+      - name: Compilation
+        run: dotnet publish NettoyageWidget.csproj -c Release -r linux-x64 --self-contained -o publish/linux-x64 -p:DebugType=none -p:DebugSymbols=false
+
+      - name: Paquets .deb et .tar.gz
+        run: |
+          python3 packaging/build_packages.py publish/linux-x64 "$VERSION" dist
+          ls -l dist
+
+      - name: Installation du paquet .deb
+        run: |
+          deb=dist/nettoyage-widget_${VERSION}_amd64.deb
+          dpkg-deb --info "$deb" | grep -E "Package|Version|Depends|Recommends"
+          sudo apt-get install -y -q "./$deb" xvfb
+          nettoyage-widget --version
+
+      - name: Test en ligne de commande
+        run: |
+          true
+          nettoyage-widget --scan
+          dpkg-deb --contents dist/nettoyage-widget_${VERSION}_amd64.deb | grep -q 'opt/nettoyage-widget/nettoyage-admin.sh'
+          test -x /opt/nettoyage-widget/nettoyage-admin.sh
+          # Script administrateur, lancé en vrai administrateur sur des fichiers de test
+          sudo mkdir -p /var/log/test-widget
+          sudo touch -d '20 days ago' /var/log/test-widget/vieux.log.1 /var/log/test-widget/vieux.log.gz /var/log/test-widget/actif.log
+          sudo touch /var/log/test-widget/recent.log.1
+          sudo /opt/nettoyage-widget/nettoyage-admin.sh logs journal apt
+          test ! -e /var/log/test-widget/vieux.log.1 && test ! -e /var/log/test-widget/vieux.log.gz
+          test -e /var/log/test-widget/actif.log && test -e /var/log/test-widget/recent.log.1
+          if sudo /opt/nettoyage-widget/nettoyage-admin.sh /etc; then exit 1; fi
+          if /opt/nettoyage-widget/nettoyage-admin.sh logs; then exit 1; fi
+          # Corbeille et miniatures de l'utilisateur
+          mkdir -p ~/.local/share/Trash/files ~/.local/share/Trash/info ~/.cache/thumbnails/large ~/garder
+          echo a > ~/garder/important.txt && ln -s ~/garder ~/.local/share/Trash/files/lien
+          mkdir -p ~/.local/share/Trash/files/dossier && ln -s ~/garder ~/.local/share/Trash/files/dossier/lien2
+          head -c 100000 /dev/urandom > ~/.local/share/Trash/files/gros && echo x > ~/.local/share/Trash/info/gros.trashinfo
+          head -c 50000 /dev/urandom > ~/.cache/thumbnails/large/a.png
+          nettoyage-widget --nettoyer corbeille,miniatures
+          test -f ~/garder/important.txt
+          test -z "$(ls -A ~/.local/share/Trash/files ~/.local/share/Trash/info)"
+          test -z "$(ls -A ~/.cache/thumbnails)"
+          if nettoyage-widget --nettoyer apt; then exit 1; fi
+
+      - name: Démarrage du widget et capture d'écran
+        run: |
+          set +e
+          xvfb-run -a timeout 8 nettoyage-widget
+          code=$?
+          echo "code de sortie : $code (124 = toujours en marche après 8 s)"
+          test $code -eq 124 || exit 1
+          set -e
+          xvfb-run -a -s "-screen 0 1280x800x24" timeout 40 nettoyage-widget --capture dist/capture-ci.png
+          test -s dist/capture-ci.png
+
+      - name: Test de l'archive .tar.gz (installation pour l'utilisateur)
+        run: |
+          mkdir -p /tmp/t && tar xzf dist/nettoyage-widget-${VERSION}-linux-x64.tar.gz -C /tmp/t
+          sh /tmp/t/nettoyage-widget-${VERSION}-linux-x64/install.sh
+          test -x ~/.local/share/nettoyage-widget/nettoyage-widget
+          ~/.local/bin/nettoyage-widget --version
+          sh /tmp/t/nettoyage-widget-${VERSION}-linux-x64/uninstall.sh
+          test ! -e ~/.local/share/nettoyage-widget
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nettoyage-widget-Linux-${{ env.VERSION }}
+          path: dist/*
+
+      - name: Publication de la version
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          rm -f dist/capture-ci.png
+          gh release create "$GITHUB_REF_NAME" dist/* --title "Widget Nettoyage pour Linux $VERSION" --generate-notes

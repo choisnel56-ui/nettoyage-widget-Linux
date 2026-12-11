@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Widget Nettoyage
+GenericName=Nettoyage du disque
+Comment=Espace libre des disques et nettoyage des fichiers inutiles
+Exec=nettoyage-widget
+Icon=nettoyage-widget
+Terminal=false
+Categories=System;Utility;
+Keywords=nettoyage;disque;corbeille;cache;espace;clean;
+StartupWMClass=nettoyage-widget
