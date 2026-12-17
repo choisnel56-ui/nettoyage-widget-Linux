@@ -55,9 +55,9 @@ public partial class MainWindow : Window
         var unchecked_ = _chrome.Get("decoches", "").Split(',', StringSplitOptions.RemoveEmptyEntries).ToHashSet();
         foreach (var c in Cleaner.Categories)
         {
-            var check = new CheckBox { Content = c.Label, IsChecked = !unchecked_.Contains(c.Id), VerticalAlignment = VerticalAlignment.Center };
+            var check = new CheckBox { Content = new TextBlock { Text = c.Label, TextTrimming = TextTrimming.CharacterEllipsis }, IsChecked = !unchecked_.Contains(c.Id), VerticalAlignment = VerticalAlignment.Center };
             check.IsCheckedChanged += (_, _) => { SaveChecks(); UpdateTotal(); };
-            var left = new StackPanel { Orientation = Orientation.Horizontal };
+            var left = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), HorizontalAlignment = HorizontalAlignment.Left };
             left.Children.Add(check);
             if (c.Admin)
             {
@@ -68,9 +68,10 @@ public partial class MainWindow : Window
                     Fill = Brushes.Transparent,
                 };
                 ToolTip.SetTip(shield, "Demande le mot de passe administrateur au moment du nettoyage");
+                Grid.SetColumn(shield, 1);
                 left.Children.Add(shield);
             }
-            var size = new TextBlock { Text = "…", Foreground = Text, FontSize = 12, FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center };
+            var size = new TextBlock { Text = "…", Foreground = Text, FontSize = 12, FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0, 0, 0) };
             var row = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), Margin = new Thickness(0, 3, 0, 0) };
             row.Children.Add(left);
             Grid.SetColumn(size, 1);
